@@ -1,0 +1,68 @@
+name: Build and release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            asset: Soundbox-Windows-x64.exe
+          - runner: macos-15
+            asset: Soundbox-macOS-arm64.zip
+          - runner: macos-15-intel
+            asset: Soundbox-macOS-x64.zip
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v
+      - name: Check Tk installation
+        run: python -c "import tkinter; root = tkinter.Tk(); root.withdraw(); root.destroy()"
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name Soundbox-Windows-x64 main.py
+      - name: Package macOS application
+        if: runner.os == 'macOS'
+        run: |
+          python -m PyInstaller --noconfirm --onedir --windowed --name 声匣 main.py
+          ditto -c -k --sequesterRsrc --keepParent dist/声匣.app "dist/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd assets
+          sha256sum Soundbox-* > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "声匣 $TAG" --notes "Windows x64 下载 EXE；Mac 按芯片选择 arm64（Apple 芯片）或 x64（Intel）压缩包。解压后打开「声匣」。" \
+            Soundbox-* SHA256SUMS.txt
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

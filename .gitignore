@@ -1,0 +1,29 @@
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editors and OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# PyInstaller output
+/build/
+/dist/
+/*.spec
+
+# Local music, lyrics and exports
+/test ncm/
+decrypted/
+*.ncm
+*.uc
+*.mp3
+*.flac
+*.m4a
+*.lrc
+*.part
