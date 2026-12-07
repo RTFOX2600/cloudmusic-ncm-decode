@@ -49,7 +49,8 @@ class DecryptorUI:
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
         label(side, "声匣", 26, GREEN, True).pack(anchor="w", padx=24, pady=(30, 0))
-        label(side, "NCM 音乐解码", 11, WHITE).pack(anchor="w", padx=26)
+        label(side, "网易云 NCM 音乐解码", 11, WHITE, wraplength=164,
+              justify="left").pack(anchor="w", padx=(26, 6))
         record = tk.Canvas(side, width=200, height=170, bg=INK, highlightthickness=0)
         for radius in range(77, 26, -5):
             record.create_oval(102-radius, 85-radius, 102+radius, 85+radius, outline="#527267")
